@@ -1,0 +1,6 @@
+**/*.log
+**/__pycache__
+**/sim_build
+**/results.xml
+**/.pytest_cache
+.vscode

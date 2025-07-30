@@ -1,0 +1,65 @@
+module reader (
+    input logic [31:0] mem_data,
+    input logic [ 3:0] be_mask,
+    input logic [ 2:0] funct3,
+
+    output logic [31:0] wb_data,
+    output logic valid
+);
+
+  logic sign_extend;
+  logic [31:0] masked_data;
+  logic [31:0] raw_data;
+
+  assign sign_extend = ~funct3[2];
+
+  always_comb begin : applyMask
+    for (int i = 0; i < 4; i++) begin
+      if (be_mask[i]) begin
+        masked_data[(i*8)+:8] = mem_data[(i*8)+:8];
+      end else begin
+        masked_data[(i*8)+:8] = 8'h0;
+      end
+    end
+  end
+
+  always_comb begin : dataShift
+    case (funct3)
+      // LW
+      3'b010:  raw_data = masked_data;
+      // LB, LBU
+      3'b000, 3'b100: begin
+        case (be_mask)
+          4'b0001: raw_data = masked_data;
+          4'b0010: raw_data = masked_data >> 8;
+          4'b0100: raw_data = masked_data >> 16;
+          4'b1000: raw_data = masked_data >> 24;
+          default: raw_data = 32'h0;
+        endcase
+      end
+      // LH, LHU
+      3'b001, 3'b101: begin
+        case (be_mask)
+          4'b0011: raw_data = masked_data;
+          4'b1100: raw_data = masked_data >> 16;
+          default: raw_data = 32'h0;
+        endcase
+      end
+      default: raw_data = 32'h0;
+    endcase
+  end
+
+  always_comb begin : signExtendBlock
+    case (funct3)
+      // LW
+      3'b010: wb_data = raw_data;
+      // LB, LBU
+      3'b000, 3'b100: wb_data = sign_extend ? {{24{raw_data[7]}}, raw_data[7:0]} : raw_data;
+      // LH, LHU
+      3'b001, 3'b101: wb_data = sign_extend ? {{16{raw_data[15]}}, raw_data[15:0]} : raw_data;
+      default: wb_data = 32'h0;
+    endcase
+    valid = |be_mask;
+  end
+
+endmodule

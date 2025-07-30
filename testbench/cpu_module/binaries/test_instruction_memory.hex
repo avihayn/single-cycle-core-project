@@ -1,0 +1,128 @@
+00802903 // lw x18 8(x0) (load memory address 0x8 into x18)
+01202623 // sw x18 0xC(x0) (store value located in register x18 to address 0xC)
+01002183 // add test   :: address 0x8 (x5 = x3(=5) + x4(=10))
+01402203
+004182b3
+01802183 // and test   :: address 0x14 (x5 = x3(=14) & x4(=12))
+01c02203
+0041f2b3
+01802183 // or test    :: address 0x20 (x5 = x3(=14) | x4(=12))
+01c02203
+0041e2b3
+01802183 // beq test   :: address 0x2C (load value into x3(=14))
+00300463 // x3 != x0, branch fail, skip to next instruction
+00318463 // x3 = x3, branch success, jump by offset +0x8 to 0x3C
+00000013 // NOP
+fe318ee3 // x0 = x0, branch success, jump by offset -0x4 to 0x38
+008000ef // jal test   :: address 0x40, jump to offset +0x8 to 0x48
+00000013
+ffdff0ef // jump to offset -0x4 to 0x44
+00600113 // addi test  :: address 0x4C, add 6 to register x2
+ff610113 // add -10 to register x2
+005003b7 // lui test   :: address 0x54, add 0x500 immediate to x7
+00500397 // auipc test :: address 0x58, add 0x500 immediate and pc to x7
+01e02313 // slti test  :: address 0x5C, test x0 < 30 (true), store result in x6
+ffb02313 // test x0 < -5 (false), store result in x6
+00600113 // sltiu test :: address 0x64, insert 6 into x2
+00913213 // compare result to immediate 9, should evaluate to true(=1) 
+00213213 // compare result to immediate 2, should evaluate ti false(=0)
+00600113 // xori test  :: address 0x70, insert 6 into x2
+00214193 // perform xori with immediate 0x2, result should be 0x4, store in x3
+fff14213 // perform xori with immediate -1(0xFFF), result should be 0xFFFFFFF9, store in x4
+00600113 // andi test  :: address 0x7C, insert 6 into x2
+00417193 // perform andi with immediate 0x4, result should be 0x4, store in x3
+fff17213 // perform andi with immediate 0xFFFFFFFF, result should be 0x6, store in x4
+00600113 // ori test   :: address 0x88, insert 6 into x2
+00816193 // perform andi with immediate 0x8, result should be 0xE, store in x3
+ffe16213 // perform andi with immediate 0xFFFFFFFE, result should be 0xFFFFFFFE, store in x4
+00802903 // slli test  :: address 0x94, load 0xdeadbeef into x18
+00891193 // shift left by 8 positions into x3, result should be 0xadbeef00
+00802903 // srli test  :: address 0x9C, load 0xdeadbeef into x18
+00895193 // shift right by 8 positions into x3, result should be 0x00deadbe
+00802903 // srai test  :: address 0xA4, load 0xdeadbeef into x18
+40895193 // shift right by 8 positions into x3 and maintain sign, result should be 0xffdeadbe
+01400113 // sub test   :: address 0xAC, insert 20 into register x2
+00f00193 // insert 15 into register x3
+403102b3 // subtract register x3 from x2, place result in x5
+00700113 // sll test   :: address 0xB8, insert 7 into x2
+00400193 // insert 4 into x3
+00311233 // sll x2 by x3 shift amount, store into x4
+00700113 // slt test   :: address 0xC4, insert 7 into x2
+00900193 // insert 9 into x3
+ffa00213 // insert -6 into x4
+003122b3 // slt x2 < x3, should result in 1, store in x5
+0041a2b3 // slt x3 < x4, should result in 0, store in x5
+00700113 // sltu test  :: address 0xD8, insert 7 into x2
+00400193 // insert 4 into x3
+ffa00213 // insert -6 into x4
+003132b3 // sltu x2 < x3, should result in 0, store in x5
+004132b3 // sltu x2 < x4, should result in 1, store in x5
+00700113 // xor test   :: address 0xEC, insert 7 into x2
+00500193 // insert 5 into x3
+00314233 // xor x2(=111) with x3(=101), store result in x4, should result with 2 
+00802903 // srl test   :: address 0xF8, load 0xdeadbeef into x18
+00400193 // insert 4 into x3
+00395233 // shift x18 by 4 positions, store result in x4, should result in 0x0deadbee
+00802903 // sra test   :: address 0x104, load 0xdeadbeef into x18
+00400193 // insert 4 into x3
+40395233 // sign shift x18 by 4 positions, store result in x4, should result in 0xfdeadbee
+00700113 // blt test   :: address 0x110, insert 7 into x2 
+00204463 // blt x0 < x2 (true), move to address +0x8
+00000013 
+00014463 // blt x2 < x0 (false), no branch
+00700113 // bne test   :: address 0x120, insert 7 into x2
+00201463 // bne x0 != x2 (true), move to address +0x8
+00000013
+00001463 // bne x0 == x0 (false), branch fail
+00700113 // bge test   :: address 0x130, insert 7 into x2
+00015463 // bge x2 >= x0 (true), branch to address +0x8
+00000013
+00205463 // bge x0 >= x2 (false), branch fail
+fff00113 // bltu test  :: address 0x140, insert -1 into x2
+00206463 // bltu x0 < x2 (true), branch to addres +0x8
+00000013
+00016463 // bltu x2 < x0 (false), branch fail
+fff00113 // bgeu test  :: address 0x150, insert -1 into x2
+00017463 // bgeu x2 >= x0 (true), branch to addres +0x8
+00000013
+00207463 // bgeu x0 >= x2 (false), branch fail
+00000197 // jalr test  :: address 0x160, insert current pc into x3
+00c18267 // jalr relative to register x2 by +0xC into x4
+00802903 // sb test    :: address 0x168, load 0xdeadbeef into x18 
+012002a3 // store byte at address 0x4 with offset 1 (store at address 0x5)
+00802903 // sh test    :: address 0x170, load 0xdeadbeef into x18
+012012a3 // store half word at address 0x4 with offset 1 (store at address 0x5), should fail
+01201323 // store half word at address 0x4 with offset 2 (store at address 0x6)
+00800303 // lb test    :: address 0x17C, load byte at address 0x8 into x6
+00900303 // load byte at address 0x9 into x6
+00801303 // lh test    :: address 0x184, load halfword at address 0x8 into x6
+00901303 // load halfword at address 0x9 into x6, should fail
+00a01303 // load halfword at address 0xa into x6
+00804303 // lbu test   :: address 0x190, load unsigned byte at address 0x8 into x6
+00904303 // load unsigned byte at address 0x9 into x6
+00805303 // lhu test   :: address 0x198, load unsigned halfword at address 0x8 into x6
+00905303 // load halfword at address 0x9 into x6, should fail
+00a05303 // load halfword at address 0xa into x6
+00000013
+00000013
+00000013
+00000013
+00000013
+00000013
+00000013
+00000013
+00000013
+00000013
+00000013
+00000013
+00000013
+00000013
+00000013
+00000013
+00000013
+00000013
+00000013
+00000013
+00000013
+00000013
+00000013
