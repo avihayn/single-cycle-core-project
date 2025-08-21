@@ -1,3 +1,6 @@
+`include "../packages/core_package.sv";
+import core_package::*;
+
 module control (
     // control unit input signals
     input logic [6:0] opcode,
@@ -26,7 +29,7 @@ module control (
   always_comb begin : funct7_buffer_block
     case (opcode)
       // R-type instructions
-      7'b0110011: funct7_buffer = funct7;
+      OPCODE_R_TYPE: funct7_buffer = funct7;
       // everything else
       default: funct7_buffer = 7'h0;
     endcase
@@ -35,9 +38,9 @@ module control (
   always_comb begin : decoder_block
     case (opcode)
       // S-type instruction
-      7'b0100011: begin
-        alu_op = 2'b0;
-        imm_source = 3'b1;
+      OPCODE_S_TYPE: begin
+        alu_op = ALU_OP_LOAD_STORE;
+        imm_source = IMMEDIATE_S_TYPE;
         mem_write = 1'b1;
         reg_write = 1'b0;
         alu_source = 1'b1;  // immediate
@@ -47,9 +50,9 @@ module control (
         second_add_source = 2'b0;
       end
       // I-type instruction
-      7'b0000011: begin
-        alu_op = 2'b0;
-        imm_source = 3'b0;
+      OPCODE_I_TYPE_LOAD: begin
+        alu_op = ALU_OP_LOAD_STORE;
+        imm_source = IMMEDIATE_I_TYPE;
         mem_write = 1'b0;
         reg_write = 1'b1;
         alu_source = 1'b1;  // immediate
@@ -59,9 +62,9 @@ module control (
         second_add_source = 2'b0;
       end
       // ALU I-type instructions
-      7'b0010011: begin
-        alu_op = 2'b10;
-        imm_source = 3'b0;
+      OPCODE_I_TYPE_ALU: begin
+        alu_op = ALU_OP_MATH;
+        imm_source = IMMEDIATE_I_TYPE;
         mem_write = 1'b0;
         reg_write = 1'b1;
         alu_source = 1'b1;  // immediate
@@ -71,8 +74,8 @@ module control (
         second_add_source = 2'b0;
       end
       // R-type instruction
-      7'b0110011: begin
-        alu_op = 2'b10;
+      OPCODE_R_TYPE: begin
+        alu_op = ALU_OP_MATH;
         imm_source = 3'b0;
         mem_write = 1'b0;
         reg_write = 1'b1;
@@ -83,9 +86,9 @@ module control (
         second_add_source = 2'b0;
       end
       // B-type instruction
-      7'b1100011: begin
-        alu_op = 2'b01;
-        imm_source = 3'b10;
+      OPCODE_B_TYPE: begin
+        alu_op = ALU_OP_BRANCHES;
+        imm_source = IMMEDIATE_B_TYPE;
         mem_write = 1'b0;
         reg_write = 1'b0;
         alu_source = 1'b0;  // reg operation
@@ -95,8 +98,8 @@ module control (
         second_add_source = 2'b0;
       end
       // J-type instruction
-      7'b1101111, 7'b1100111: begin
-        alu_op = 2'b0;
+      OPCODE_J_TYPE, OPCODE_J_TYPE_JALR: begin
+        alu_op = ALU_OP_LOAD_STORE;
         // imm_source = 3'b11;
         mem_write = 1'b0;
         reg_write = 1'b1;
@@ -108,20 +111,20 @@ module control (
         case (opcode[3])
           // JALR
           1'b0: begin
-            imm_source = 3'b000;
+            imm_source = IMMEDIATE_I_TYPE;
             second_add_source = 2'b10;
           end
           // JAL
           1'b1: begin
-            imm_source = 3'b011;
+            imm_source = IMMEDIATE_J_TYPE;
             second_add_source = 2'b00;
           end
         endcase
       end
       // U-type instructions
-      7'b0110111, 7'b0010111: begin
-        alu_op = 2'b0;
-        imm_source = 3'b100;
+      OPCODE_U_TYPE_LUI, OPCODE_U_TYPE_AUIPC: begin
+        alu_op = ALU_OP_LOAD_STORE;
+        imm_source = IMMEDIATE_U_TYPE;
         mem_write = 1'b0;
         reg_write = 1'b1;
         alu_source = 1'b0;
@@ -151,58 +154,62 @@ module control (
   always_comb begin : ALU_decoder_block
     case (alu_op)
       // LW, SW
-      2'b00:   alu_control = 4'b0000;
+      ALU_OP_LOAD_STORE:   alu_control = ALU_ADD;
       // B-type
-      2'b01: begin
+      ALU_OP_BRANCHES: begin
         case (funct3)
           // BEQ
-          3'b000:  alu_control = 4'b0001;
+          F3_BEQ:  alu_control = ALU_SUB;
           // BNE
-          3'b001:  alu_control = 4'b0001;
+          F3_BNE:  alu_control = ALU_SUB;
           // BLT
-          3'b100:  alu_control = 4'b0101;
+          F3_BLT:  alu_control = ALU_SLT;
           // BGE
-          3'b101:  alu_control = 4'b0101;
+          F3_BGE:  alu_control = ALU_SLT;
           // BLTU
-          3'b110:  alu_control = 4'b0111;
+          F3_BLTU:  alu_control = ALU_SLTU;
           // BGEU
-          3'b111:  alu_control = 4'b0111;
+          F3_BGEU:  alu_control = ALU_SLTU;
           // default
-          default: alu_control = 4'b0110;
+          default: alu_control = ALU_SRL;
         endcase
       end
       // R-type
-      2'b10: begin
+      ALU_OP_MATH: begin
         case (funct3)
-          3'b000: begin
-            case (funct7_buffer[5])
+          F3_ADD_SUB: begin
+            case (funct7_buffer)
               // ADD
-              1'b0: alu_control = 4'b0000;
+              F7_ADD: alu_control = ALU_ADD;
               // SUB
-              1'b1: alu_control = 4'b0001;
+              F7_SUB: alu_control = ALU_SUB;
+              // Default
+              default: alu_control = ALU_ADD;
             endcase
           end
           // SLL
-          3'b001:  alu_control = 4'b1011;
+          F3_SLL:  alu_control = ALU_SLL;
           // SLT
-          3'b010:  alu_control = 4'b0101;
+          F3_SLT:  alu_control = ALU_SLT;
           // SLTU
-          3'b011:  alu_control = 4'b0111;
+          F3_SLTU:  alu_control = ALU_SLTU;
           // XOR
-          3'b100:  alu_control = 4'b1000;
+          F3_XOR:  alu_control = ALU_XOR;
           // SR
-          3'b101: begin
-            case (funct7[5])
+          F3_SRL_SRA: begin
+            case (funct7)
               // SRL
-              1'b0: alu_control = 4'b1001;
+              F7_SLL_SRL: alu_control = ALU_SRL;
               // SRA
-              1'b1: alu_control = 4'b1010;
+              F7_SRA: alu_control = ALU_SRA;
+              // default
+              default: alu_control = 4'b0110;
             endcase
           end
           // OR
-          3'b110:  alu_control = 4'b0011;
+          F3_OR:  alu_control = ALU_OR;
           // AND
-          3'b111:  alu_control = 4'b0010;
+          F3_AND:  alu_control = ALU_AND;
           // Default case
           default: alu_control = 4'b0110;
         endcase
@@ -220,17 +227,18 @@ module control (
   always_comb begin : pcSourceSelect
     case (funct3)
       // BEQ
-      3'b000:  assert_branch = branch & alu_zero;
+      F3_BEQ:  assert_branch = branch & alu_zero;
       // BNE
-      3'b001:  assert_branch = branch & ~alu_zero;
+      F3_BNE:  assert_branch = branch & ~alu_zero;
       // BLT
-      3'b100:  assert_branch = branch & alu_last;
+      F3_BLT:  assert_branch = branch & alu_last;
       // BGE
-      3'b101:  assert_branch = branch & ~alu_last;
+      F3_BGE:  assert_branch = branch & ~alu_last;
       // BLTU
-      3'b110:  assert_branch = branch & alu_last;
+      F3_BLTU:  assert_branch = branch & alu_last;
       // BGEU
-      3'b111:  assert_branch = branch & ~alu_last;
+      F3_BGEU:  assert_branch = branch & ~alu_last;
+      // default case
       default: assert_branch = 1'b0;
     endcase
   end

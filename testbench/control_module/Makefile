@@ -7,8 +7,12 @@
 SIM ?= verilator
 TOPLEVEL_LANG ?= verilog
 
-VERILOG_SOURCES += $(PWD)/../../src/control.sv
+VERILOG_SOURCES += $(PWD)/../../src/control.sv 
 # use VHDL_SOURCES for VHDL files
+
+# import packages folder at build time
+EXTRA_ARGS += -I$(PWD)/../../src \
+			  -I$(PWD)/../../packages
 
 # TOPLEVEL is the name of the toplevel module in your Verilog or VHDL file
 TOPLEVEL = control

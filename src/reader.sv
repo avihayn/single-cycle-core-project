@@ -1,3 +1,6 @@
+`include "../packages/core_package.sv";
+import core_package::*;
+
 module reader (
     input logic [31:0] mem_data,
     input logic [ 3:0] be_mask,
@@ -26,9 +29,9 @@ module reader (
   always_comb begin : dataShift
     case (funct3)
       // LW
-      3'b010:  raw_data = masked_data;
+      F3_WORD:  raw_data = masked_data;
       // LB, LBU
-      3'b000, 3'b100: begin
+      F3_BYTE, F3_BYTE_U: begin
         case (be_mask)
           4'b0001: raw_data = masked_data;
           4'b0010: raw_data = masked_data >> 8;
@@ -38,7 +41,7 @@ module reader (
         endcase
       end
       // LH, LHU
-      3'b001, 3'b101: begin
+      F3_HALFWORD, F3_HALFWORD_U: begin
         case (be_mask)
           4'b0011: raw_data = masked_data;
           4'b1100: raw_data = masked_data >> 16;
@@ -52,11 +55,11 @@ module reader (
   always_comb begin : signExtendBlock
     case (funct3)
       // LW
-      3'b010: wb_data = raw_data;
+      F3_WORD: wb_data = raw_data;
       // LB, LBU
-      3'b000, 3'b100: wb_data = sign_extend ? {{24{raw_data[7]}}, raw_data[7:0]} : raw_data;
+      F3_BYTE, F3_BYTE_U: wb_data = sign_extend ? {{24{raw_data[7]}}, raw_data[7:0]} : raw_data;
       // LH, LHU
-      3'b001, 3'b101: wb_data = sign_extend ? {{16{raw_data[15]}}, raw_data[15:0]} : raw_data;
+      F3_HALFWORD, F3_HALFWORD_U: wb_data = sign_extend ? {{16{raw_data[15]}}, raw_data[15:0]} : raw_data;
       default: wb_data = 32'h0;
     endcase
     valid = |be_mask;

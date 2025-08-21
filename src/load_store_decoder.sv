@@ -1,3 +1,6 @@
+`include "../packages/core_package.sv";
+import core_package::*;
+
 module load_store_decoder (
     input logic [31:0] alu_result_address,
     input logic [ 2:0] funct3,
@@ -14,7 +17,7 @@ module load_store_decoder (
     case (funct3)
 
       // SB, LB, LBU
-      3'b000, 3'b100: begin
+      F3_BYTE, F3_BYTE_U: begin
         case (offset)
           2'b00: begin
             byte_enable = 4'b0001;
@@ -36,7 +39,7 @@ module load_store_decoder (
       end
 
       // SH, LH, LHU
-      3'b001, 3'b101: begin
+      F3_HALFWORD, F3_HALFWORD_U: begin
         case (offset)
           2'b00: begin
             byte_enable = 4'b0011;
@@ -53,7 +56,7 @@ module load_store_decoder (
       end
 
       // SW
-      3'b010: begin
+      F3_WORD: begin
         byte_enable = (offset == 2'b00) ? 4'b1111 : 4'b0000;
         data = reg_read;
       end

@@ -61,7 +61,7 @@ async def regfile_write_test(dut):
     await reset_regfile(dut)
 
     # write values to regfiles
-    dut.write_enable = 1
+    dut.write_enable.value = 1
     for address in range(REGS):
         # write data into address and read from read terminals
         dut.write_address.value = address
@@ -87,7 +87,7 @@ async def regfile_write_x0_test(dut):
     await reset_regfile(dut)
 
     # write values to regfiles
-    dut.write_enable = 1
+    dut.write_enable.value = 1
     
     # write data into address and read from read terminals
     dut.write_address.value = 0
@@ -121,7 +121,7 @@ async def regfile_access_test(dut):
     await reset_regfile(dut)
 
     # write values to regfiles
-    dut.write_enable = 1
+    dut.write_enable.value = 1
 
     for _ in range(ACCESSES):
 
